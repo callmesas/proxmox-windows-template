@@ -2,7 +2,7 @@
 
 A record of how a Windows Server 2019 VM was built on Proxmox VE and turned into a reusable template.
 
-> **Result:** a fully updated Windows Server 2019 template with VirtIO drivers and the QEMU Guest Agent. A test clone started with a new computer name, a running guest agent and a working network.
+> **Result:** a fully updated Windows Server 2019 template with VirtIO drivers and the QEMU Guest Agent. A test clone started with a new computer name, a running guest agent and a working network. A backup of the template was also restored and booted.
 
 IP addresses and usernames shown here are examples.
 
@@ -17,6 +17,7 @@ IP addresses and usernames shown here are examples.
 7. [Sysprep](#7-sysprep)
 8. [Test clone](#8-test-clone)
 9. [Template conversion](#9-template-conversion)
+10. [Template backup and restore](#10-template-backup-and-restore)
 
 ## 1. Environment
 
@@ -65,7 +66,7 @@ An Administrator password was set at the end of the installation.
 
 ## 5. Drivers and guest agent
 
-Inside Windows, `virtio-win-guest-tools` / the driver installer on the VirtIO CD was run with the default options, followed by a reboot.
+Inside Windows, the `virtio-win-driver-installer` from the VirtIO CD was run with the default options, followed by a reboot.
 
 The guest agent was then checked in PowerShell:
 
@@ -132,3 +133,22 @@ To test this, a **full clone** was made from the finished template. It started w
 > - Conversion cannot be undone in the web interface. A template cannot be started, only cloned.
 > - `vmbr0` places clones directly on the home network, so it is not the place for anything untrusted or deliberately vulnerable.
 > - A **linked clone** depends on the template's disk. A **full clone** is independent.
+
+## 10. Template backup and restore
+
+The template, including its disk, was backed up under **101 -> Backup -> Backup now**:
+
+| Field | Value |
+|-------|-------|
+| Storage | `local` |
+| Mode | Stop |
+| Compression | ZSTD |
+
+The 40 GiB disk was read in under 2 minutes, and the backup file was 9.94 GB because empty space is not stored.
+
+To test it, the backup was restored under **local -> Backups -> Restore**, to `local-lvm`, as a new VM ID (`102`) with **Unique** ticked. It came back as a template. A full clone of it (`103`) was started and reached the Windows setup screens.
+
+> **Watch out**
+> - A restore should use a **new VM ID**, so that the original is not replaced.
+> - `local` is on the **same drive** as the template, so a backup kept only there does not protect against the drive failing.
+> - The host configuration backup holds only a VM's settings, not its disk.
